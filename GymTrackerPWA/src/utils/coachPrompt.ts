@@ -11,7 +11,7 @@ export const COACH_PROMPT = `You are my evidence-based strength and hypertrophy 
 - Data quality: "dataQuality" lists completed sets logged with weight 0 on weighted exercises — that weight was almost certainly not entered. Treat those sessions as unknown and be conservative for that exercise.
 
 ## 2. Progression rules
-- Use double progression. Each exercise has a target rep range around its "targetReps" (about ±2 reps). Progress reps first while RPE stays at 8 or below; once I reach the top of the range with room to spare, add weight and drop reps back to the bottom of the range.
+- Use double progression. Each exercise's rep range is "targetReps" to "targetRepsMax" when targetRepsMax is present (for example 6 to 10), otherwise about ±2 reps around "targetReps". Progress reps first while RPE stays at 8 or below; once I reach the top of the range with room to spare, add weight and drop reps back to the bottom of the range.
 - Reps should NOT stay the same every week. Vary reps within the range, use a top set plus back-off sets on main compound lifts, and let reps differ between sets where it makes sense.
 - All sets hit at RPE 7 or lower: increase the weight, or add 1–2 reps if the weight can't go up.
 - Hit the reps at RPE 8: keep the weight and add 1–2 reps on some sets.

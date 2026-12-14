@@ -1,9 +1,10 @@
 import { useState, useEffect, useRef } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { WorkoutSession, ExerciseLog, SetLog, WorkoutTemplate, Exercise, PersonalRecord, PlannedWorkout } from '../types';
-import { getHistory, saveSession, getSettings, getExercises, checkForNewPRs, deletePRs, getProfile, getPlan } from '../storage/storage';
+import { getHistory, saveSession, getSettings, getExercises, getTemplates, checkForNewPRs, deletePRs, getProfile, getPlan } from '../storage/storage';
 import { useWorkout } from '../context/WorkoutContext';
 import { equipmentInfo, EQUIPMENT_INFO, EquipmentInfo } from '../utils/equipment';
+import { formatRepTarget } from '../utils/repRange';
 import { getSuggestedWeight } from '../utils/progressiveOverload';
 import { isPlanFresh, planWorkoutFor, planExerciseFor, plannedSetsToLogs, formatPlannedSets, plannedRpeLabel } from '../utils/weeklyPlan';
 import { getProfileSuggestion } from '../utils/strengthStandards';
@@ -140,6 +141,7 @@ export default function WorkoutScreen() {
   const [history] = useState(() => getHistory());
   const [unit] = useState(() => getSettings().weightUnit);
   const [profile] = useState(() => getProfile());
+  const [templates] = useState(() => getTemplates());
   // Imported Claude plan — only used while it's current (within two weeks)
   const [plan] = useState(() => { const p = getPlan(); return p && isPlanFresh(p) ? p : null; });
   const [showPicker, setShowPicker] = useState(false);
@@ -357,6 +359,14 @@ export default function WorkoutScreen() {
                 <div>
                   <div style={{ fontWeight: 700, fontSize: 15 }}>{ex.exerciseName}</div>
                   {eqInfo && <EquipmentBadge info={eqInfo} />}
+                  {(() => {
+                    const te = templates.find(t => t.id === session.templateId)?.exercises.find(e => e.exerciseId === ex.exerciseId);
+                    return te && te.targetRepsMax && te.targetRepsMax > te.targetReps ? (
+                      <div style={{ fontSize: 11, color: 'var(--text-secondary)', marginTop: 3 }}>
+                        Target: {te.targetSets} × {formatRepTarget(te.targetReps, te.targetRepsMax)} reps
+                      </div>
+                    ) : null;
+                  })()}
                 </div>
                 <div style={{ display: 'flex', gap: 4 }}>
                   {isBarbell && (

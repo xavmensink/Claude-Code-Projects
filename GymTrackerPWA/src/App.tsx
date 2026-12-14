@@ -12,7 +12,7 @@ import HistoryScreen from './screens/HistoryScreen';
 import VolumeScreen from './screens/VolumeScreen';
 import SettingsScreen from './screens/SettingsScreen';
 import CoachScreen from './screens/CoachScreen';
-import { seedIfEmpty, migrateExercises, seedJeffNippardTemplates, seedJeffNippardSplitTemplates, migrateDumbbellToPerHand } from './storage/storage';
+import { seedIfEmpty, migrateExercises, seedJeffNippardTemplates, seedJeffNippardSplitTemplates, seedDayABCTemplates, migrateDumbbellToPerHand } from './storage/storage';
 
 function AppInner() {
   return (
@@ -41,7 +41,7 @@ export default function App() {
     // Ask iOS/Safari to mark this origin's storage as persistent so it isn't
     // evicted silently when the service worker updates or storage is low.
     navigator.storage?.persist?.();
-    seedIfEmpty(); migrateExercises(); migrateDumbbellToPerHand(); seedJeffNippardTemplates(); seedJeffNippardSplitTemplates();
+    seedIfEmpty(); migrateExercises(); migrateDumbbellToPerHand(); seedJeffNippardTemplates(); seedJeffNippardSplitTemplates(); seedDayABCTemplates();
   }, []);
 
   return (

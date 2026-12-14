@@ -110,6 +110,7 @@ export function buildWeeklyExport(now: Date = new Date()) {
         secondaryMuscles: def?.secondaryMuscleGroups?.length ? def.secondaryMuscleGroups : undefined,
         targetSets: te.targetSets,
         targetReps: te.targetReps,
+        targetRepsMax: te.targetRepsMax,
       };
     }),
   }));

@@ -864,3 +864,63 @@ export function seedJeffNippardSplitTemplates(): void {
   set(KEYS.TEMPLATES, [...existing, ...templates.filter(t => !existingIds.has(t.id))]);
   localStorage.setItem(FLAG, '1');
 }
+
+// ─── Day A / B / C split ─────────────────────────────────────────────────────
+
+export function seedDayABCTemplates(): void {
+  const FLAG = 'gt_seeded_abc_split_v1';
+  if (localStorage.getItem(FLAG)) return;
+
+  // targetReps is the bottom of the rep range, targetRepsMax the top.
+  const ex = (exerciseId: string, exerciseName: string, targetSets: number, targetReps: number, targetRepsMax: number) =>
+    ({ exerciseId, exerciseName, targetSets, targetReps, targetRepsMax });
+
+  const templates: WorkoutTemplate[] = [
+    {
+      id: 'abc_dayA',
+      name: 'Day A — Heavy',
+      description: 'Day A / B / C split',
+      exercises: [
+        ex('e103', 'Machine Chest Press',             4, 6, 10),
+        ex('e27',  'Chest-Supported Row',             3, 8, 10),
+        ex('e60',  'Back Squat',                      3, 6, 8),
+        ex('e5',   'Incline Dumbbell Press',          3, 8, 12),
+        ex('e31',  'Lateral Raise',                   3, 12, 20),
+        ex('e41',  'EZ-Bar Curl',                     3, 8, 12),
+        ex('e57',  'Overhead Cable Triceps Extension', 3, 10, 15),
+      ],
+    },
+    {
+      id: 'abc_dayB',
+      name: 'Day B — Upper-Chest Focus',
+      description: 'Day A / B / C split',
+      exercises: [
+        ex('e2',  'Incline Bench Press',    4, 6, 10),
+        ex('e23', 'Lat Pulldown',           3, 8, 12),
+        ex('e9',  'Low Cable Fly',          3, 12, 15),
+        ex('e73', 'Seated Leg Curl',        3, 10, 12),
+        ex('e50', 'Close Grip Bench Press', 3, 8, 10),
+        ex('e45', 'Incline Dumbbell Curl',  3, 10, 12),
+        ex('e31', 'Lateral Raise',          3, 12, 20),
+      ],
+    },
+    {
+      id: 'abc_dayC',
+      name: 'Day C — Volume / Pump',
+      description: 'Day A / B / C split',
+      exercises: [
+        ex('e4',  'Dumbbell Bench Press', 3, 8, 12),
+        ex('e24', 'Seated Cable Row',     3, 10, 12),
+        ex('e58', 'Weighted Dip',         3, 8, 12),
+        ex('e44', 'Hammer Curl',          3, 10, 12),
+        ex('e63', 'Leg Press',            3, 10, 12),
+        ex('e55', 'Rope Pushdown',        3, 12, 15),
+      ],
+    },
+  ];
+
+  const existing = getTemplates();
+  const existingIds = new Set(existing.map(t => t.id));
+  set(KEYS.TEMPLATES, [...existing, ...templates.filter(t => !existingIds.has(t.id))]);
+  localStorage.setItem(FLAG, '1');
+}

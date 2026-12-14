@@ -40,7 +40,8 @@ export interface TemplateExercise {
   exerciseId: string;
   exerciseName: string;
   targetSets: number;
-  targetReps: number;
+  targetReps: number;      // bottom of the rep range (what new sets start at)
+  targetRepsMax?: number;  // top of the rep range, when the target is a range like 6–10
 }
 
 export interface WorkoutTemplate {

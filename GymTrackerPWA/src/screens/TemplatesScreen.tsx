@@ -4,6 +4,7 @@ import { WorkoutTemplate, TemplateExercise, Exercise } from '../types';
 import { getTemplates, upsertTemplate, deleteTemplate, getExercises } from '../storage/storage';
 import { EQUIPMENT_INFO } from '../utils/equipment';
 import { generateId } from '../utils/helpers';
+import { formatRepTarget } from '../utils/repRange';
 
 export default function TemplatesScreen() {
   const [templates, setTemplates] = useState<WorkoutTemplate[]>([]);
@@ -60,7 +61,7 @@ export default function TemplatesScreen() {
             </div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
               {t.exercises.slice(0, 3).map((ex, i) => (
-                <span key={i} style={{ color: 'var(--text-secondary)', fontSize: 13 }}>· {ex.exerciseName} — {ex.targetSets}×{ex.targetReps}</span>
+                <span key={i} style={{ color: 'var(--text-secondary)', fontSize: 13 }}>· {ex.exerciseName} — {ex.targetSets}×{formatRepTarget(ex.targetReps, ex.targetRepsMax)}</span>
               ))}
               {t.exercises.length > 3 && <span style={{ color: 'var(--text-secondary)', fontSize: 13 }}>+{t.exercises.length - 3} more</span>}
             </div>
@@ -99,9 +100,13 @@ function TemplateEditor({ template, onSave, onClose }: {
 
   const remove = (i: number) => setExercises(prev => prev.filter((_, idx) => idx !== i));
 
-  const updateField = (i: number, field: 'targetSets' | 'targetReps', val: string) => {
+  const updateField = (i: number, field: 'targetSets' | 'targetReps' | 'targetRepsMax', val: string) => {
     const n = parseInt(val) || 0;
-    setExercises(prev => prev.map((e, idx) => idx === i ? { ...e, [field]: n } : e));
+    setExercises(prev => prev.map((e, idx) => {
+      if (idx !== i) return e;
+      if (field === 'targetRepsMax') return { ...e, targetRepsMax: n > 0 ? n : undefined };
+      return { ...e, [field]: n };
+    }));
   };
 
   return (
@@ -132,13 +137,14 @@ function TemplateEditor({ template, onSave, onClose }: {
               </div>
             </div>
             <div style={{ display: 'flex', gap: 16 }}>
-              {(['targetSets', 'targetReps'] as const).map(field => (
+              {(['targetSets', 'targetReps', 'targetRepsMax'] as const).map(field => (
                 <div key={field} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4 }}>
-                  <div style={{ color: 'var(--text-secondary)', fontSize: 11 }}>{field === 'targetSets' ? 'Sets' : 'Reps'}</div>
+                  <div style={{ color: 'var(--text-secondary)', fontSize: 11 }}>{field === 'targetSets' ? 'Sets' : field === 'targetReps' ? 'Reps' : 'Up to'}</div>
                   <input
                     type="number"
                     className="input"
-                    value={ex[field]}
+                    placeholder={field === 'targetRepsMax' ? '—' : undefined}
+                    value={ex[field] ?? ''}
                     onChange={e => updateField(i, field, e.target.value)}
                     style={{ width: 60, textAlign: 'center', padding: '8px 4px' }}
                   />
