@@ -225,15 +225,47 @@ export default function WorkoutScreen() {
     update({ ...session, exercises: session.exercises.map((ex, i) => i !== exIdx ? ex : { ...ex, sets: ex.sets.map((s, si) => si !== setIdx ? s : { ...s, [field]: num }) }) });
   };
 
+  // What the weight box is suggesting for an exercise: the imported plan wins, then
+  // the history-based estimate, then the profile-based estimate.
+  const hintFor = (ex: ExerciseLog) => {
+    const targetReps = ex.sets[0]?.reps ?? 10;
+    const planEx = planExerciseFor(plan, ex.exerciseId, ex.exerciseName, session?.templateId, session?.name);
+    const suggestion = planEx ? null : getSuggestedWeight(ex.exerciseId, targetReps, history, unit, ex.exerciseName);
+    const profileSuggKg = !suggestion && !planEx && profile
+      ? getProfileSuggestion(ex.exerciseId, profile, history, targetReps)
+      : null;
+    const profileWeight = profileSuggKg !== null
+      ? (unit === 'lbs' ? Math.round(profileSuggKg * 2.20462 / 5) * 5 : profileSuggKg)
+      : null;
+    return { targetReps, planEx, suggestion, profileWeight };
+  };
+
+  // The weight shown (greyed) in an empty weight box. It is also what gets logged
+  // when the set is ticked without typing: same as the set before if there was
+  // one, otherwise the plan / estimate.
+  const weightHint = (ex: ExerciseLog, setIdx: number): number | null => {
+    for (let i = setIdx - 1; i >= 0; i--) if (ex.sets[i].weight > 0) return ex.sets[i].weight;
+    const { planEx, suggestion, profileWeight } = hintFor(ex);
+    const w = planEx ? planEx.sets[Math.min(setIdx, planEx.sets.length - 1)].weight
+      : suggestion ? suggestion.weight
+      : profileWeight;
+    return w != null && w > 0 ? w : null;
+  };
+
   const toggleDone = (exIdx: number, setIdx: number) => {
     if (!session) return;
     const set = session.exercises[exIdx].sets[setIdx];
     const nowDone = !set.completed;
-    update({ ...session, exercises: session.exercises.map((ex, i) => i !== exIdx ? ex : { ...ex, sets: ex.sets.map((s, si) => si !== setIdx ? s : { ...s, completed: nowDone, timestamp: Date.now() }) }) });
+    // Ticking a set with an empty weight box logs the weight the box was showing,
+    // instead of saving 0 and leaving the history blank.
+    const weight = nowDone && set.weight <= 0
+      ? (weightHint(session.exercises[exIdx], setIdx) ?? set.weight)
+      : set.weight;
+    update({ ...session, exercises: session.exercises.map((ex, i) => i !== exIdx ? ex : { ...ex, sets: ex.sets.map((s, si) => si !== setIdx ? s : { ...s, weight, completed: nowDone, timestamp: Date.now() }) }) });
     if (nowDone) {
       startRestTimer();
       const ex = session.exercises[exIdx];
-      const newPRs = checkForNewPRs(ex.exerciseId, ex.exerciseName, set.weight, set.reps);
+      const newPRs = checkForNewPRs(ex.exerciseId, ex.exerciseName, weight, set.reps);
       if (newPRs.length > 0) {
         prIdsBySet.current.set(set.id, newPRs.map(p => p.id));
         setPrSetIds(prev => new Set([...prev, set.id]));
@@ -327,16 +359,8 @@ export default function WorkoutScreen() {
 
       <div style={{ padding: '8px 12px 100px' }}>
         {session.exercises.map((ex, exIdx) => {
-          const targetReps = ex.sets[0]?.reps ?? 10;
-          const planEx = planExerciseFor(plan, ex.exerciseId, ex.exerciseName, session.templateId, session.name);
           // The plan replaces the auto estimate; the estimate only covers exercises outside the plan
-          const suggestion = planEx ? null : getSuggestedWeight(ex.exerciseId, targetReps, history, unit, ex.exerciseName);
-          const profileSuggKg = !suggestion && !planEx && profile
-            ? getProfileSuggestion(ex.exerciseId, profile, history, targetReps)
-            : null;
-          const profileWeight = profileSuggKg !== null
-            ? (unit === 'lbs' ? Math.round(profileSuggKg * 2.20462 / 5) * 5 : profileSuggKg)
-            : null;
+          const { planEx, suggestion, profileWeight } = hintFor(ex);
           // Most recent session with completed sets for this exercise — skipped
           // occurrences shouldn't blank out the PREV column. Matches by ID or
           // name so recreated/replaced exercises keep their old history.
@@ -429,7 +453,7 @@ export default function WorkoutScreen() {
                     <input type="number" className="input"
                       value={set.weight > 0 ? set.weight : ''}
                       onChange={e => updateSetField(exIdx, setIdx, 'weight', e.target.value)}
-                      placeholder={planEx ? String(planEx.sets[Math.min(setIdx, planEx.sets.length - 1)].weight) : suggestion ? String(suggestion.weight) : profileWeight !== null ? String(profileWeight) : '0'}
+                      placeholder={String(weightHint(ex, setIdx) ?? 0)}
                       disabled={set.completed}
                       style={{ textAlign: 'center', padding: '8px 4px', fontSize: 14 }}
                     />

@@ -70,6 +70,24 @@ export default function CoachScreen() {
 
   const fresh = plan ? isPlanFresh(plan) : false;
 
+  const setupCard = (
+      <div className="card" style={{ marginTop: 20, marginBottom: 16, border: '1px solid var(--accent)' }}>
+        <div style={{ fontWeight: 700, fontSize: 14, marginBottom: 4 }}>{plan ? 'Starting a new programme? One-time setup' : 'First time? Start here'}</div>
+        <div style={{ ...mutedText, marginBottom: 10 }}>
+          Build a starting plan for Day A / B / C from your whole history: (1) Settings → Export Backup and save the file. (2) Copy the setup prompt below, paste it into a new Claude chat and attach the backup file. (3) Copy Claude's reply into step 3 here. After that, use the weekly steps.
+        </div>
+        <button className="btn-primary" onClick={copySetupPrompt}>📋 Copy one-time setup prompt</button>
+        <details>
+          <summary style={{ color: 'var(--text-secondary)', fontSize: 13, cursor: 'pointer', padding: '8px 0 0' }}>Show setup prompt</summary>
+          <pre style={{
+            whiteSpace: 'pre-wrap', wordBreak: 'break-word', fontSize: 11, lineHeight: 1.5,
+            color: 'var(--text-secondary)', background: 'rgba(255,255,255,0.04)',
+            border: '1px solid var(--border)', borderRadius: 8, padding: 10, margin: '6px 0 0', maxHeight: 260, overflowY: 'auto',
+          }}>{COACH_SETUP_PROMPT}</pre>
+        </details>
+      </div>
+  );
+
   return (
     <div>
       <div className="screen-header"><span className="screen-title">Weekly Coach</span></div>
@@ -86,24 +104,7 @@ export default function CoachScreen() {
           Once a week, send Claude your results and get next week's exact weights and reps back. Claude can vary reps and loads set by set, which the built-in estimate can't.
         </div>
 
-        {/* ── One-time setup ── */}
-        {!plan && (
-          <div className="card" style={{ marginBottom: 16, border: '1px solid var(--accent)' }}>
-            <div style={{ fontWeight: 700, fontSize: 14, marginBottom: 4 }}>First time? Start here</div>
-            <div style={{ ...mutedText, marginBottom: 10 }}>
-              Build your first plan from your whole history: (1) Settings → Export Backup and save the file. (2) Copy the setup prompt below, paste it into a new Claude chat and attach the backup file. (3) Copy Claude's reply into step 3 here. After that, use the weekly steps.
-            </div>
-            <button className="btn-primary" onClick={copySetupPrompt}>📋 Copy one-time setup prompt</button>
-            <details>
-              <summary style={{ color: 'var(--text-secondary)', fontSize: 13, cursor: 'pointer', padding: '8px 0 0' }}>Show setup prompt</summary>
-              <pre style={{
-                whiteSpace: 'pre-wrap', wordBreak: 'break-word', fontSize: 11, lineHeight: 1.5,
-                color: 'var(--text-secondary)', background: 'rgba(255,255,255,0.04)',
-                border: '1px solid var(--border)', borderRadius: 8, padding: 10, margin: '6px 0 0', maxHeight: 260, overflowY: 'auto',
-              }}>{COACH_SETUP_PROMPT}</pre>
-            </details>
-          </div>
-        )}
+        {!plan && setupCard}
 
         {/* ── Step 1: Export ── */}
         <div className="section-label">1 · Export your week</div>
@@ -242,6 +243,8 @@ export default function CoachScreen() {
             </button>
           </>
         )}
+
+        {plan && setupCard}
       </div>
     </div>
   );

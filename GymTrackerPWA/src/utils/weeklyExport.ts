@@ -96,8 +96,28 @@ export function buildWeeklyExport(now: Date = new Date()) {
     doneInLast7Days: doneTemplateIds.has(day!.templateId),
   }));
 
-  // ── Program (templates) ────────────────────────────────────────────────
-  const program = templates.map(t => ({
+  // ── Program: only the workouts I'm actually running ───────────────────
+  // My weekly schedule if I have one; otherwise what I trained in the last 14
+  // days; otherwise every template. Old, unused templates stay out of the plan.
+  const tmplIds = new Set(templates.map(t => t.id));
+  const weekdayOrder = [1, 2, 3, 4, 5, 6, 0];
+  const scheduledIds = [...new Set(
+    weekdayOrder.map(d => schedule[d as 0 | 1 | 2 | 3 | 4 | 5 | 6]?.templateId).filter((id): id is string => !!id && tmplIds.has(id)),
+  )];
+  const fourteenDaysAgo = now.getTime() - 14 * 86400000;
+  const recentIds = new Set(history.filter(s => s.templateId && s.startTime >= fourteenDaysAgo).map(s => s.templateId as string));
+
+  let activeTemplates = templates;
+  let programNote = 'No weekly schedule and no recent workouts, so this lists every template.';
+  if (scheduledIds.length > 0) {
+    activeTemplates = scheduledIds.map(id => templates.find(t => t.id === id)!);
+    programNote = 'The workouts in my weekly schedule, in weekday order — these are the workouts I am currently running.';
+  } else if ([...recentIds].some(id => tmplIds.has(id))) {
+    activeTemplates = templates.filter(t => recentIds.has(t.id));
+    programNote = 'I have no weekly schedule set, so these are the templates I trained in the last 14 days.';
+  }
+
+  const program = activeTemplates.map(t => ({
     templateId: t.id,
     name: t.name,
     exercises: t.exercises.map(te => {
@@ -117,7 +137,7 @@ export function buildWeeklyExport(now: Date = new Date()) {
 
   // ── Recent history per relevant exercise (sessions before the window) ──
   const relevantIds = new Set<string>();
-  templates.forEach(t => t.exercises.forEach(e => relevantIds.add(e.exerciseId)));
+  activeTemplates.forEach(t => t.exercises.forEach(e => relevantIds.add(e.exerciseId)));
   sessions.forEach(s => s.exercises.forEach(e => relevantIds.add(e.exerciseId)));
   lastPlan?.workouts.forEach(w => w.exercises.forEach(e => relevantIds.add(e.exerciseId)));
 
@@ -196,6 +216,7 @@ export function buildWeeklyExport(now: Date = new Date()) {
       bodyweight: toUnit(profile.bodyweightKg),
       recentBodyweightLog: getBodyweightLog().slice(-8).map(b => ({ date: ymd(new Date(b.date)), weight: toUnit(b.weightKg) })),
     } : undefined,
+    programNote,
     program,
     schedule: scheduled,
     thisWeek: { sessions },
