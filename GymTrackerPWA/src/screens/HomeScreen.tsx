@@ -5,6 +5,8 @@ import { getTemplates, getHistory, getSchedule, setScheduledDay, clearScheduledD
 import { isPlanFresh } from '../utils/weeklyPlan';
 import { formatDate, formatDuration, totalVolume } from '../utils/helpers';
 import { useWorkout } from '../context/WorkoutContext';
+import { getActivePerson } from '../storage/people';
+import PeopleModal from '../components/PeopleModal';
 
 // 0 = Sun … 6 = Sat, but we display Mon first
 const DAY_LABELS = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
@@ -30,6 +32,7 @@ export default function HomeScreen() {
   const [history, setHistory] = useState<WorkoutSession[]>([]);
   const [schedule, setSchedule] = useState<WeekSchedule>({});
   const [plan, setPlan] = useState(getPlan);
+  const [showPeople, setShowPeople] = useState(false);
   const [showScheduler, setShowScheduler] = useState<0|1|2|3|4|5|6 | null>(null);
   const [unit] = useState(() => getSettings().weightUnit);
   const navigate = useNavigate();
@@ -81,7 +84,14 @@ export default function HomeScreen() {
   return (
     <div>
       {/* Greeting */}
-      <div style={{ padding: '20px 16px 12px' }}>
+      <div style={{ padding: '20px 16px 12px', position: 'relative' }}>
+        <button onClick={() => setShowPeople(true)} aria-label="Switch person" style={{
+          position: 'absolute', top: 16, right: 16, display: 'flex', alignItems: 'center', gap: 6,
+          background: 'var(--bg-secondary)', border: '1px solid var(--border)', borderRadius: 20,
+          padding: '6px 12px', color: 'var(--text-primary)', fontSize: 13, fontWeight: 600, cursor: 'pointer',
+        }}>
+          👤 {getActivePerson().name} ▾
+        </button>
         <div style={{ color: 'var(--text-secondary)', fontSize: 15 }}>Ready to train,</div>
         <div style={{ fontSize: 26, fontWeight: 800, marginBottom: streak > 0 ? 6 : 0 }}>
           {today.toLocaleDateString('en-GB', { weekday: 'long' })}?
@@ -286,6 +296,7 @@ export default function HomeScreen() {
           </div>
         </div>
       )}
+      {showPeople && <PeopleModal onClose={() => setShowPeople(false)} />}
     </div>
   );
 }

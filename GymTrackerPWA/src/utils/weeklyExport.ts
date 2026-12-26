@@ -6,6 +6,7 @@ import {
 import { computeWeeklyVolume } from './volumeUtils';
 import { EQUIPMENT_INFO } from './equipment';
 import { EXPORT_TYPE, PLAN_TYPE, PLAN_VERSION } from './weeklyPlan';
+import { getActivePerson, personSlug } from '../storage/people';
 
 const DAY_NAMES = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const KG_TO_LBS = 2.20462;
@@ -202,6 +203,7 @@ export function buildWeeklyExport(now: Date = new Date()) {
     type: EXPORT_TYPE,
     version: 1,
     exportedAt: now.toISOString(),
+    person: getActivePerson().name,
     today,
     suggestedNextWeekStart: nextMon,
     window: { from: ymd(windowStart), to: today, days: 7 },
@@ -257,5 +259,5 @@ export function buildWeeklyExport(now: Date = new Date()) {
 }
 
 export function weeklyExportFilename(now = new Date()): string {
-  return `gymtracker-week-${ymd(now)}.json`;
+  return `gymtracker-week-${ymd(now)}-${personSlug(getActivePerson().name)}.json`;
 }

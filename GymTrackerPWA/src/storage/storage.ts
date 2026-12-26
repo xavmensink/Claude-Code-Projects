@@ -1,5 +1,6 @@
 import { Exercise, MuscleGroup, WorkoutTemplate, WorkoutSession, AppSettings, WeekSchedule, PersonalRecord, UserProfile, BodyweightEntry, WeeklyPlan } from '../types';
 import { generateId } from '../utils/helpers';
+import { pkey, FLAGS, getActivePerson, personSlug } from './people';
 
 const KEYS = {
   EXERCISES: 'gt_exercises',
@@ -16,13 +17,13 @@ const KEYS = {
 
 function get<T>(key: string): T | null {
   try {
-    const raw = localStorage.getItem(key);
+    const raw = localStorage.getItem(pkey(key));
     return raw ? JSON.parse(raw) : null;
   } catch { return null; }
 }
 
 function set<T>(key: string, value: T): void {
-  localStorage.setItem(key, JSON.stringify(value));
+  localStorage.setItem(pkey(key), JSON.stringify(value));
 }
 
 // ─── Exercises ────────────────────────────────────────────────────────────────
@@ -85,7 +86,7 @@ export function getActiveWorkout(): WorkoutSession | null {
 
 export function setActiveWorkout(session: WorkoutSession | null): void {
   if (session) set(KEYS.ACTIVE, session);
-  else localStorage.removeItem(KEYS.ACTIVE);
+  else localStorage.removeItem(pkey(KEYS.ACTIVE));
 }
 
 // ─── Settings ─────────────────────────────────────────────────────────────────
@@ -215,7 +216,7 @@ export function savePlan(plan: WeeklyPlan): void {
 }
 
 export function clearPlan(): void {
-  localStorage.removeItem(KEYS.PLAN);
+  localStorage.removeItem(pkey(KEYS.PLAN));
 }
 
 // ─── Bodyweight Log ───────────────────────────────────────────────────────────
@@ -243,6 +244,7 @@ export function exportAllData(): void {
   const payload = {
     version: 5,
     exportedAt: Date.now(),
+    person:     getActivePerson().name,
     exercises:  getExercises(),
     templates:  getTemplates(),
     history:    getHistory(),
@@ -257,7 +259,7 @@ export function exportAllData(): void {
   const url  = URL.createObjectURL(blob);
   const a    = document.createElement('a');
   a.href     = url;
-  a.download = `gymtracker-backup-${new Date().toISOString().slice(0, 10)}.json`;
+  a.download = `gymtracker-backup-${new Date().toISOString().slice(0, 10)}-${personSlug(getActivePerson().name)}.json`;
   document.body.appendChild(a);
   a.click();
   document.body.removeChild(a);
@@ -293,14 +295,14 @@ function halveDumbbellPRs(prs: PersonalRecord[], isDumbbell: (id: string, name: 
 }
 
 export function migrateDumbbellToPerHand(): void {
-  const FLAG = 'gt_migrated_db_perhand_v1';
-  if (localStorage.getItem(FLAG)) return;
+  const FLAG = FLAGS.DB_PERHAND;
+  if (localStorage.getItem(pkey(FLAG))) return;
   const isDb = dumbbellMatcher(getExercises());
   set(KEYS.HISTORY, getHistory().map(s => halveDumbbellSession(s, isDb)));
   set(KEYS.PERSONAL_RECORDS, halveDumbbellPRs(getPRs(), isDb));
   const active = getActiveWorkout();
   if (active) setActiveWorkout(halveDumbbellSession(active, isDb));
-  localStorage.setItem(FLAG, '1');
+  localStorage.setItem(pkey(FLAG), '1');
 }
 
 // Merge lists by key: everything already on the device is kept, and backup
@@ -311,6 +313,14 @@ function mergeById<T>(local: T[], incoming: T[], key: (x: T) => string): T[] {
   for (const x of local) map.set(key(x), x);
   for (const x of incoming) map.set(key(x), x);
   return [...map.values()];
+}
+
+// Whose backup is this? (null for older backups, which don't record it)
+export function peekBackupPerson(jsonText: string): string | null {
+  try {
+    const d = JSON.parse(jsonText);
+    return typeof d.person === 'string' && d.person.trim() ? d.person.trim() : null;
+  } catch { return null; }
 }
 
 export function importAllData(jsonText: string): void {
@@ -715,8 +725,8 @@ export function migrateExercises(): void {
 // ─── Jeff Nippard Fundamentals Templates ─────────────────────────────────────
 
 export function seedJeffNippardTemplates(): void {
-  const FLAG = 'gt_seeded_jn_fundamentals_v1';
-  if (localStorage.getItem(FLAG)) return;
+  const FLAG = FLAGS.JN_FUNDAMENTALS;
+  if (localStorage.getItem(pkey(FLAG))) return;
 
   const templates: WorkoutTemplate[] = [
     {
@@ -782,14 +792,14 @@ export function seedJeffNippardTemplates(): void {
   const existingIds = new Set(existing.map(t => t.id));
   const toAdd = templates.filter(t => !existingIds.has(t.id));
   set(KEYS.TEMPLATES, [...existing, ...toAdd]);
-  localStorage.setItem(FLAG, '1');
+  localStorage.setItem(pkey(FLAG), '1');
 }
 
 // ─── Jeff Nippard Fundamentals — 5-day Body Part Split (Week 1) ──────────────
 
 export function seedJeffNippardSplitTemplates(): void {
-  const FLAG = 'gt_seeded_jn_split_v1';
-  if (localStorage.getItem(FLAG)) return;
+  const FLAG = FLAGS.JN_SPLIT;
+  if (localStorage.getItem(pkey(FLAG))) return;
 
   const desc = 'Jeff Nippard — Fundamentals Body Part Split (Week 1)';
   const templates: WorkoutTemplate[] = [
@@ -862,14 +872,14 @@ export function seedJeffNippardSplitTemplates(): void {
   const existing = getTemplates();
   const existingIds = new Set(existing.map(t => t.id));
   set(KEYS.TEMPLATES, [...existing, ...templates.filter(t => !existingIds.has(t.id))]);
-  localStorage.setItem(FLAG, '1');
+  localStorage.setItem(pkey(FLAG), '1');
 }
 
 // ─── Day A / B / C split ─────────────────────────────────────────────────────
 
 export function seedDayABCTemplates(): void {
-  const FLAG = 'gt_seeded_abc_split_v1';
-  if (localStorage.getItem(FLAG)) return;
+  const FLAG = FLAGS.ABC_SPLIT;
+  if (localStorage.getItem(pkey(FLAG))) return;
 
   // targetReps is the bottom of the rep range, targetRepsMax the top.
   const ex = (exerciseId: string, exerciseName: string, targetSets: number, targetReps: number, targetRepsMax: number) =>
@@ -922,5 +932,5 @@ export function seedDayABCTemplates(): void {
   const existing = getTemplates();
   const existingIds = new Set(existing.map(t => t.id));
   set(KEYS.TEMPLATES, [...existing, ...templates.filter(t => !existingIds.has(t.id))]);
-  localStorage.setItem(FLAG, '1');
+  localStorage.setItem(pkey(FLAG), '1');
 }

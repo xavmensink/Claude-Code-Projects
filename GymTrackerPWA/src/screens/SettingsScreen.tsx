@@ -1,7 +1,9 @@
 import { useRef, useState } from 'react';
 import { AppSettings } from '../types';
-import { getSettings, saveSettings, exportAllData, importAllData, getProfile, saveProfile, getHistory, getBodyweightLog, logBodyweight } from '../storage/storage';
+import { getSettings, saveSettings, exportAllData, importAllData, peekBackupPerson, getProfile, saveProfile, getHistory, getBodyweightLog, logBodyweight } from '../storage/storage';
 import { computeStrengthProfile, StrengthProfile } from '../utils/strengthStandards';
+import { getPeople, getActivePerson, clearPersonData } from '../storage/people';
+import PeopleModal from '../components/PeopleModal';
 
 const REST_OPTIONS = [60, 90, 120, 180, 240];
 
@@ -43,6 +45,10 @@ export default function SettingsScreen() {
   });
   const [bwLog, setBwLog] = useState(() => getBodyweightLog());
 
+  const [showPeople, setShowPeople] = useState(false);
+  const [people] = useState(getPeople);
+  const [activePerson] = useState(getActivePerson);
+
   const update = (patch: Partial<AppSettings>) => {
     const next = { ...settings, ...patch };
     setSettings(next);
@@ -76,9 +82,10 @@ export default function SettingsScreen() {
     settings.weightUnit === 'lbs' ? `${Math.round(kg * 2.20462 * 10) / 10} lbs` : `${Math.round(kg * 10) / 10} kg`;
 
   const clearAll = () => {
-    if (confirm('Delete ALL workout data? This cannot be undone.')) {
+    const who = getActivePerson();
+    if (confirm(`Delete ALL workout data for ${who.name}? This cannot be undone.${people.length > 1 ? ' Other people are not affected.' : ''}`)) {
       if (confirm('Are you absolutely sure?')) {
-        localStorage.clear();
+        clearPersonData(who.id);
         location.reload();
       }
     }
@@ -89,8 +96,15 @@ export default function SettingsScreen() {
     if (!file) return;
     const reader = new FileReader();
     reader.onload = () => {
+      const text = reader.result as string;
+      const from = peekBackupPerson(text);
+      const me = getActivePerson();
+      if (from && from.toLowerCase() !== me.name.toLowerCase() &&
+          !confirm(`This backup is from "${from}", but you're using the app as "${me.name}". Import it into ${me.name}'s data anyway?`)) {
+        return;
+      }
       try {
-        importAllData(reader.result as string);
+        importAllData(text);
         setImportMsg('✓ Data restored successfully. Reloading…');
         setTimeout(() => location.reload(), 1200);
       } catch {
@@ -491,11 +505,20 @@ export default function SettingsScreen() {
           )}
         </div>
 
+        {/* ── People ── */}
+        <div className="section-label" style={{ marginTop: 20 }}>People</div>
+        <div className="card">
+          <div style={{ color: 'var(--text-secondary)', fontSize: 13, lineHeight: 1.6, marginBottom: 12 }}>
+            Using the app as <strong style={{ color: 'var(--text-primary)' }}>{activePerson.name}</strong>. Each person has their own workouts, templates, weights, PRs and settings, so you can share one phone.
+          </div>
+          <button className="btn-primary" onClick={() => setShowPeople(true)}>👤 Switch or manage people</button>
+        </div>
+
         {/* ── Backup & Restore ── */}
         <div className="section-label" style={{ marginTop: 20 }}>Backup & Restore</div>
         <div className="card">
           <div style={{ color: 'var(--text-secondary)', fontSize: 13, lineHeight: 1.6, marginBottom: 14 }}>
-            Export a backup file and save it to your Files app or iCloud. Importing merges the backup into what's already in the app — nothing you have now is deleted.
+            Backing up and restoring: <strong style={{ color: 'var(--text-primary)' }}>{activePerson.name}</strong>. Export a backup file and save it to your Files app or iCloud. Importing merges the backup into what's already in the app — nothing you have now is deleted.
           </div>
 
           <button className="btn-primary" onClick={exportAllData} style={{ marginBottom: 10 }}>
@@ -547,6 +570,7 @@ export default function SettingsScreen() {
           GymTracker v1.0 · PWA
         </div>
       </div>
+      {showPeople && <PeopleModal onClose={() => setShowPeople(false)} />}
     </div>
   );
 }
